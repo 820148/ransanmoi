@@ -1,1 +1,1442 @@
 
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+    <title>Snake Arena - Dragon Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,1,0" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#2b6cee",
+                        "background-dark": "#101622",
+                    },
+                    fontFamily: {
+                        "display": ["Space Grotesk", "sans-serif"]
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        * {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        input[type="text"] {
+            -webkit-user-select: text;
+            -moz-user-select: text;
+            -ms-user-select: text;
+            user-select: text;
+        }
+        html, body {
+            overscroll-behavior: none;
+            overscroll-behavior-y: none;
+            overscroll-behavior-x: none;
+            -webkit-overflow-scrolling: none;
+            touch-action: none;
+            position: fixed;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+        }
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        #gameCanvas {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+        .glass-panel {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(43, 108, 238, 0.6);
+        }
+        .gold-glow {
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.5);
+        }
+        .joystick-base {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.12);
+        }
+        .bar-fill {
+            transition: width 0.3s ease;
+        }
+        .skin-item {
+            transition: all 0.2s ease;
+        }
+        .skin-item:hover {
+            transform: scale(1.05);
+        }
+        .overlay {
+            display: none;
+        }
+        .overlay.show {
+            display: flex;
+        }
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+        .animate-pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+        @keyframes snake-move {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(calc(100vw + 100%)); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        .landing-snake {
+            animation: snake-move 8s linear infinite;
+        }
+        .input-glow:focus {
+            box-shadow: 0 0 20px rgba(43, 108, 238, 0.5);
+            border-color: #2b6cee;
+        }
+    </style>
+</head>
+<body class="bg-background-dark text-white overflow-hidden h-screen w-screen">
+    <!-- Landing Screen -->
+    <div id="landingScreen" class="fixed inset-0 z-[300] bg-background-dark flex flex-col items-center justify-center">
+        <!-- Animated Background Snakes -->
+        <div class="absolute inset-0 overflow-hidden pointer-events-none">
+            <div class="landing-snake absolute top-[20%] flex" style="animation-delay: 0s;">
+                <div class="w-6 h-6 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 shadow-lg shadow-cyan-500/50"></div>
+                <div class="w-5 h-5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 -ml-2 mt-0.5"></div>
+                <div class="w-4 h-4 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 -ml-2 mt-1"></div>
+                <div class="w-3 h-3 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 -ml-1.5 mt-1.5"></div>
+            </div>
+            <div class="landing-snake absolute top-[50%] flex" style="animation-delay: -3s;">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-r from-orange-400 to-red-500 shadow-lg shadow-orange-500/50"></div>
+                <div class="w-7 h-7 rounded-full bg-gradient-to-r from-orange-400 to-red-500 -ml-3 mt-0.5"></div>
+                <div class="w-6 h-6 rounded-full bg-gradient-to-r from-orange-400 to-red-500 -ml-2 mt-1"></div>
+                <div class="w-5 h-5 rounded-full bg-gradient-to-r from-orange-400 to-red-500 -ml-2 mt-1.5"></div>
+                <div class="w-4 h-4 rounded-full bg-gradient-to-r from-orange-400 to-red-500 -ml-1.5 mt-2"></div>
+            </div>
+            <div class="landing-snake absolute top-[75%] flex" style="animation-delay: -5s;">
+                <div class="w-5 h-5 rounded-full bg-gradient-to-r from-green-400 to-emerald-500 shadow-lg shadow-green-500/50"></div>
+                <div class="w-4 h-4 rounded-full bg-gradient-to-r from-green-400 to-emerald-500 -ml-2 mt-0.5"></div>
+                <div class="w-3 h-3 rounded-full bg-gradient-to-r from-green-400 to-emerald-500 -ml-1.5 mt-1"></div>
+            </div>
+        </div>
+        
+        <!-- Decorative Glows -->
+        <div class="absolute top-0 left-0 w-96 h-96 bg-primary/20 blur-[150px] pointer-events-none"></div>
+        <div class="absolute bottom-0 right-0 w-96 h-96 bg-purple-500/20 blur-[150px] pointer-events-none"></div>
+        
+        <!-- Logo & Title -->
+        <div class="relative z-10 text-center mb-8">
+            <div class="animate-float mb-4">
+                <div class="text-8xl mb-2">🐉</div>
+            </div>
+            <h1 class="text-5xl md:text-6xl font-bold bg-gradient-to-r from-cyan-400 via-primary to-purple-500 bg-clip-text text-transparent mb-2">
+                Snake Arena
+            </h1>
+            <p class="text-xl text-white/60 font-medium tracking-widest uppercase">Dragon Edition</p>
+        </div>
+        
+        <!-- Name Input Form -->
+        <div class="relative z-10 w-full max-w-sm px-6">
+            <div class="glass-panel rounded-3xl p-6 space-y-6">
+                <div class="space-y-2">
+                    <label class="text-sm font-bold text-white/70 uppercase tracking-widest flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary text-lg">person</span>
+                        Enter Your Name
+                    </label>
+                    <input 
+                        type="text" 
+                        id="playerNameInput" 
+                        placeholder="Dragon Slayer" 
+                        maxlength="15"
+                        autocomplete="off"
+                        autocorrect="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        class="w-full px-5 py-4 bg-white/5 border-2 border-white/10 rounded-2xl text-white text-lg font-medium placeholder-white/30 outline-none transition-all input-glow"
+                    />
+                </div>
+                
+                <button id="startGameBtn" class="w-full py-4 bg-gradient-to-r from-primary to-blue-600 rounded-2xl font-bold text-xl neon-glow active:scale-95 transition-all flex items-center justify-center gap-3">
+                    <span class="material-symbols-outlined text-2xl">play_arrow</span>
+                    Start Game
+                </button>
+                
+                <!-- Stats Preview -->
+                <div class="flex justify-around pt-4 border-t border-white/10">
+                    <div class="text-center">
+                        <div class="text-yellow-400 font-bold text-lg" id="landingBest">0</div>
+                        <div class="text-[10px] uppercase tracking-widest text-white/40">Best Score</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-yellow-400 font-bold text-lg flex items-center justify-center gap-1">
+                            <span class="material-symbols-outlined text-sm">toll</span>
+                            <span id="landingGold">0</span>
+                        </div>
+                        <div class="text-[10px] uppercase tracking-widest text-white/40">Gold</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-primary font-bold text-lg" id="landingSkins">1</div>
+                        <div class="text-[10px] uppercase tracking-widest text-white/40">Skins</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tips -->
+            <div class="mt-6 text-center">
+                <p class="text-white/40 text-sm">
+                    <span class="text-yellow-400">💡 Tip:</span> Use joystick to move, boost to speed up!
+                </p>
+            </div>
+        </div>
+        
+        <!-- Version -->
+        <div class="absolute bottom-4 text-white/20 text-xs">
+            v1.0 • Made with ❤️
+        </div>
+    </div>
+    
+    <canvas id="gameCanvas"></canvas>
+    
+    <!-- Top Navigation -->
+    <div class="fixed top-0 left-0 w-full z-50 px-4 pt-4">
+        <div class="flex items-center justify-between">
+            <!-- Left: Stats Panel -->
+            <div class="flex-1 max-w-[160px]">
+                <div class="glass-panel rounded-2xl p-3 space-y-2">
+                    <!-- Level & XP -->
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] uppercase tracking-widest font-bold text-primary">Lv.<span id="levelDisplay">1</span></span>
+                            <span class="text-[10px] font-medium text-white/60" id="xpText">0%</span>
+                        </div>
+                        <div class="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full bar-fill" id="xpBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <!-- Boost -->
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] uppercase tracking-widest font-bold text-primary">Boost</span>
+                            <span class="text-[10px] font-medium text-white/60" id="boostText">100%</span>
+                        </div>
+                        <div class="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-blue-400 to-primary rounded-full neon-glow bar-fill" id="boostBar" style="width: 100%"></div>
+                        </div>
+                    </div>
+                    <!-- Stats -->
+                    <div class="flex justify-between text-[9px] text-white/50 pt-1 border-t border-white/10">
+                        <span>⚡<span id="statSpeed">0</span></span>
+                        <span>📏<span id="statLen">0</span></span>
+                        <span>🧲<span id="statMag">0</span></span>
+                        <span>🍎<span id="statFood">0</span></span>
+                    </div>
+                    <!-- Shield Timer -->
+                    <div id="shieldTimer" class="hidden text-center text-[10px] font-bold text-cyan-400 pt-1 border-t border-white/10">
+                        🛡️ <span id="shieldTime">10</span>s
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Center: Score -->
+            <div class="flex flex-col items-center">
+                <div class="glass-panel px-6 py-2.5 rounded-full flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary text-xl">star</span>
+                    <h2 class="text-2xl font-bold leading-none tracking-tight" id="scoreDisplay">0</h2>
+                </div>
+                <div class="flex items-center gap-3 mt-1.5">
+                    <p class="text-[10px] uppercase tracking-widest text-white/40 font-bold">Best: <span id="bestDisplay">0</span></p>
+                    <div class="flex items-center gap-1 text-yellow-400">
+                        <span class="material-symbols-outlined text-sm">toll</span>
+                        <span class="text-[11px] font-bold" id="goldDisplay">0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right: Buttons -->
+            <div class="flex-1 flex justify-end gap-2">
+                <button id="shopBtn" class="size-10 glass-panel rounded-full flex items-center justify-center active:scale-95 transition-transform">
+                    <span class="material-symbols-outlined text-yellow-400 text-lg">storefront</span>
+                </button>
+                <button id="pauseBtn" class="size-10 glass-panel rounded-full flex items-center justify-center active:scale-95 transition-transform">
+                    <span class="material-symbols-outlined text-white text-lg">pause</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Leaderboard -->
+    <div class="fixed top-24 right-4 z-40">
+        <div class="glass-panel rounded-2xl p-3 w-[150px]">
+            <div class="flex items-center gap-2 pb-2 mb-2 border-b border-white/10">
+                <span class="material-symbols-outlined text-yellow-400 text-sm">leaderboard</span>
+                <span class="text-[10px] uppercase tracking-widest font-bold text-yellow-400">Top Snakes</span>
+            </div>
+            <div id="leaderboardList" class="space-y-1 text-[10px]"></div>
+        </div>
+    </div>
+    
+    <!-- Gameplay Controls -->
+    <div class="fixed bottom-0 left-0 w-full p-6 flex items-end justify-between z-50 pointer-events-none">
+        <!-- Virtual Joystick -->
+        <div id="joystick" class="relative size-32 joystick-base rounded-full flex items-center justify-center pointer-events-auto">
+            <div class="absolute inset-3 border border-white/5 rounded-full"></div>
+            <div id="joystickKnob" class="size-14 bg-white/15 backdrop-blur-xl rounded-full border border-white/25 flex items-center justify-center" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+                <div class="size-9 bg-primary/80 rounded-full neon-glow"></div>
+            </div>
+            <span class="material-symbols-outlined absolute top-1 left-1/2 -translate-x-1/2 text-white/15 text-xs">expand_less</span>
+            <span class="material-symbols-outlined absolute bottom-1 left-1/2 -translate-x-1/2 text-white/15 text-xs">expand_more</span>
+            <span class="material-symbols-outlined absolute left-1 top-1/2 -translate-y-1/2 text-white/15 text-xs">chevron_left</span>
+            <span class="material-symbols-outlined absolute right-1 top-1/2 -translate-y-1/2 text-white/15 text-xs">chevron_right</span>
+        </div>
+        
+        <!-- Boost Button -->
+        <button id="boostBtn" class="size-20 bg-gradient-to-br from-primary to-blue-700 neon-glow rounded-full flex flex-col items-center justify-center active:scale-90 transition-all border-4 border-white/20 pointer-events-auto">
+            <span class="material-symbols-outlined text-3xl text-white">bolt</span>
+            <span class="text-[8px] font-bold uppercase tracking-widest text-white/80">Boost</span>
+        </button>
+    </div>
+    
+    <!-- Notification -->
+    <div id="notification" class="fixed top-1/3 left-1/2 -translate-x-1/2 px-6 py-3 rounded-2xl font-bold text-lg hidden z-50">
+    </div>
+    
+    <!-- Game Over Overlay -->
+    <div id="gameOverlay" class="overlay fixed inset-0 bg-black/80 backdrop-blur-sm justify-center items-center z-[200]">
+        <div class="glass-panel rounded-3xl p-8 text-center max-w-sm mx-4">
+            <h2 id="overlayTitle" class="text-3xl font-bold mb-4">Game Over</h2>
+            <div class="space-y-2 mb-6">
+                <p id="overlayScore" class="text-xl">Score: 0</p>
+                <p id="overlayGold" class="text-yellow-400 flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined">toll</span>
+                    <span>Gold: 0</span>
+                </p>
+                <p id="overlayMsg" class="text-white/50 text-sm"></p>
+            </div>
+            <button id="restartBtn" class="px-8 py-3 bg-gradient-to-r from-primary to-blue-600 rounded-full font-bold text-lg neon-glow active:scale-95 transition-transform">
+                Play Again
+            </button>
+        </div>
+    </div>
+    
+    <!-- Shop Overlay -->
+    <div id="shopOverlay" class="overlay fixed inset-0 bg-black/80 backdrop-blur-sm justify-center items-center z-[200]">
+        <div class="glass-panel rounded-3xl p-6 max-w-md mx-4 max-h-[80vh] overflow-hidden flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-2xl font-bold flex items-center gap-2">
+                    <span class="material-symbols-outlined text-yellow-400">storefront</span>
+                    Skin Shop
+                </h2>
+                <div class="flex items-center gap-2 text-yellow-400">
+                    <span class="material-symbols-outlined">toll</span>
+                    <span class="font-bold" id="shopGold">0</span>
+                </div>
+            </div>
+            <div id="shopGrid" class="grid grid-cols-3 gap-3 overflow-y-auto flex-1 pr-1"></div>
+            <div class="flex gap-3 mt-4 pt-4 border-t border-white/10">
+                <button id="buyBtn" class="flex-1 py-3 bg-gradient-to-r from-primary to-blue-600 rounded-xl font-bold neon-glow active:scale-95 transition-transform">
+                    Select
+                </button>
+                <button id="closeShopBtn" class="flex-1 py-3 bg-white/10 rounded-xl font-bold active:scale-95 transition-transform">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Decorative Gradients -->
+    <div class="fixed top-0 left-0 w-64 h-64 bg-primary/10 blur-[100px] pointer-events-none animate-pulse-glow"></div>
+    <div class="fixed bottom-0 right-0 w-64 h-64 bg-primary/15 blur-[100px] pointer-events-none animate-pulse-glow"></div>
+
+    <script>
+        // Prevent all unwanted behaviors
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('selectstart', e => e.preventDefault());
+        document.addEventListener('dragstart', e => e.preventDefault());
+        
+        // Prevent pull-to-refresh and edge swipe back
+        document.addEventListener('touchstart', e => {
+            if (e.touches.length > 1) e.preventDefault();
+        }, { passive: false });
+        
+        document.addEventListener('touchmove', e => {
+            if (e.touches.length > 1) e.preventDefault();
+            // Prevent overscroll/pull-to-refresh
+            if (e.target === document.body || e.target === document.documentElement) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        // Prevent edge swipe gestures
+        document.addEventListener('touchstart', e => {
+            const touch = e.touches[0];
+            if (touch.clientX < 25 || touch.clientX > window.innerWidth - 25) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        // Request fullscreen on mobile
+        function requestFullscreen() {
+            const elem = document.documentElement;
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen().catch(() => {});
+            } else if (elem.webkitRequestFullscreen) {
+                elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) {
+                elem.msRequestFullscreen();
+            }
+            // Lock screen orientation to landscape if possible
+            if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock('landscape').catch(() => {});
+            }
+        }
+        
+        // Prevent keyboard shortcuts
+        document.addEventListener('keydown', e => {
+            if (e.key === 'F5' || (e.ctrlKey && e.key === 'r') || e.key === 'Backspace') {
+                if (e.target.tagName !== 'INPUT') {
+                    e.preventDefault();
+                }
+            }
+        });
+        
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        
+        const WORLD = 2000;
+        const GRID = 50;
+        const AI_COUNT = 5;
+        const FOOD_MIN = 40;      // Minimum food count
+        const FOOD_MAX = 80;      // Maximum food count  
+        const FOOD_OPTIMAL = 55;  // Optimal food count to maintain
+        const SPEED = 3.2;
+        const SEG_GAP = 8;
+        const SHIELD_TIME = 10000;
+        const DECAY_TIME = 30000; // 30 seconds for food decay
+        
+        let W, H, camX = 0, camY = 0;
+        let paused = false, gameOver = false;
+        let boosting = false, boost = 100;
+        let score = 0, gold = +localStorage.getItem('gold') || 0;
+        let bestScore = +localStorage.getItem('best') || 0;
+        let sessionGold = 0, frame = 0;
+        
+        const SKINS = [
+            { id: 'default', name: 'Classic', price: 0, colors: ['#00ffff', '#0088aa'], glow: '#00ffff' },
+            { id: 'ironman', name: 'Iron Man', price: 100, colors: ['#ff3333', '#ffcc00'], glow: '#ff6600' },
+            { id: 'hulk', name: 'Hulk', price: 150, colors: ['#44ff44', '#228822'], glow: '#00ff00' },
+            { id: 'dragon', name: 'Fire Dragon', price: 200, colors: ['#ff6600', '#ff0000'], glow: '#ff4400' },
+            { id: 'robot', name: 'Cyber Robot', price: 250, colors: ['#aaaaaa', '#4488ff'], glow: '#6699ff' },
+            { id: 'venom', name: 'Venom', price: 300, colors: ['#220033', '#9900ff'], glow: '#aa00ff' },
+            { id: 'phoenix', name: 'Phoenix', price: 400, colors: ['#ffaa00', '#ff4400'], glow: '#ffcc00' },
+            { id: 'frost', name: 'Frost King', price: 500, colors: ['#aaeeff', '#4488ff'], glow: '#88ccff' },
+            { id: 'shadow', name: 'Shadow', price: 600, colors: ['#333344', '#6600aa'], glow: '#8844aa' },
+            { id: 'gold', name: 'Golden', price: 800, colors: ['#ffdd00', '#cc9900'], glow: '#ffee44' },
+            { id: 'galaxy', name: 'Galaxy', price: 1000, colors: ['#4400aa', '#ff00aa'], glow: '#aa44ff' },
+            { id: 'emerald', name: 'Emerald', price: 750, colors: ['#00cc66', '#004422'], glow: '#00ff88' },
+        ];
+        
+        let owned = JSON.parse(localStorage.getItem('owned') || '["default"]');
+        let selected = localStorage.getItem('skin') || 'default';
+        let shopSelect = null;
+        let playerName = localStorage.getItem('playerName') || 'Player';
+        let gameStarted = false;
+        
+        const AI_SKINS = [
+            { colors: ['#ff3366', '#aa1144'], glow: '#ff4477' },
+            { colors: ['#66ff33', '#44aa22'], glow: '#88ff44' },
+            { colors: ['#ff9933', '#cc6600'], glow: '#ffaa44' },
+            { colors: ['#9933ff', '#6600aa'], glow: '#aa44ff' },
+            { colors: ['#ff33cc', '#aa0088'], glow: '#ff55dd' },
+        ];
+        const AI_NAMES = ['Red Dragon', 'Green Mamba', 'Fire Snake', 'Purple Viper', 'Pink Python'];
+        
+        const FOOD_COLORS = ['#fbbf24', '#ec4899', '#3b82f6', '#10b981'];
+        const FOOD_GLOW = ['rgba(251,191,36,0.4)', 'rgba(236,72,153,0.4)', 'rgba(59,130,246,0.4)', 'rgba(16,185,129,0.4)'];
+        const FOOD_POINTS = [10, 25, 50, 100];
+        const XP_REQ = [100, 200, 350, 500, 700, 950, 1250, 1600, 2000, 2500];
+        
+        let player, snakes = [], foods = [];
+        
+        class Snake {
+            constructor(x, y, skinData, isPlayer = false, name = '') {
+                this.x = x; this.y = y;
+                this.segments = [{x, y}];
+                this.angle = Math.random() * Math.PI * 2;
+                this.targetAngle = this.angle;
+                this.skinData = skinData;
+                this.isPlayer = isPlayer;
+                this.name = name || 'Snake';
+                this.alive = true;
+                this.respawning = false;
+                this.length = 10;
+                this.spawnTime = Date.now();
+                this.level = 1;
+                this.xp = 0;
+                this.speedBonus = 0;
+                this.lenBonus = 0;
+                this.magnet = 0;
+            }
+            
+            get headSize() { return 12 + Math.min(this.length * 0.12, 6); }
+            get moveSpeed() { return SPEED + this.speedBonus * 0.4; }
+            get magnetRange() { return 40 + this.magnet * 30; }
+            get isShielded() { return Date.now() - this.spawnTime < SHIELD_TIME; }
+            get shieldLeft() { return Math.max(0, SHIELD_TIME - (Date.now() - this.spawnTime)); }
+            get totalScore() { return this.length * 10 + this.level * 50; }
+            
+            update() {
+                if (!this.alive) return;
+                
+                let diff = this.targetAngle - this.angle;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                this.angle += diff * 0.12;
+                
+                const spd = this.isPlayer && boosting && boost > 0 ? this.moveSpeed * 1.6 : this.moveSpeed;
+                this.x += Math.cos(this.angle) * spd;
+                this.y += Math.sin(this.angle) * spd;
+                
+                if (this.x < 0) this.x += WORLD;
+                if (this.x >= WORLD) this.x -= WORLD;
+                if (this.y < 0) this.y += WORLD;
+                if (this.y >= WORLD) this.y -= WORLD;
+                
+                this.segments.unshift({x: this.x, y: this.y});
+                const maxSegs = this.length * SEG_GAP;
+                while (this.segments.length > maxSegs) this.segments.pop();
+            }
+            
+            updateAI() {
+                if (!this.alive || this.isPlayer) return;
+                
+                let targetX = null, targetY = null;
+                let nearDist = 300;
+                let avoidAngle = null;
+                let needAvoid = false;
+                const myHeadSize = this.headSize;
+                
+                // Check for collision avoidance first - avoid own body and other snake bodies
+                const lookAhead = 70;
+                const futureX = this.x + Math.cos(this.angle) * lookAhead;
+                const futureY = this.y + Math.sin(this.angle) * lookAhead;
+                
+                // Avoid own body segments - use actual segment sizes
+                for (let i = SEG_GAP * 5; i < this.segments.length; i += 3) {
+                    const seg = this.segments[i];
+                    const segSize = this.getSegmentSize(i);
+                    const d = Math.hypot(seg.x - futureX, seg.y - futureY);
+                    const safeDist = myHeadSize + segSize + 10;
+                    
+                    if (d < safeDist) {
+                        needAvoid = true;
+                        avoidAngle = Math.atan2(this.y - seg.y, this.x - seg.x);
+                        break;
+                    }
+                }
+                
+                // Avoid other snake bodies AND heads
+                if (!needAvoid) {
+                    for (const s of snakes) {
+                        if (s === this || !s.alive) continue;
+                        
+                        // Avoid other snake's head
+                        const headDist = Math.hypot(s.x - futureX, s.y - futureY);
+                        const safeHeadDist = myHeadSize + s.headSize + 15;
+                        if (headDist < safeHeadDist) {
+                            needAvoid = true;
+                            avoidAngle = Math.atan2(this.y - s.y, this.x - s.x);
+                            break;
+                        }
+                        
+                        // Avoid other snake's body segments
+                        for (let i = SEG_GAP; i < s.segments.length; i += 4) {
+                            const seg = s.segments[i];
+                            const segSize = s.getSegmentSize(i);
+                            const d = Math.hypot(seg.x - futureX, seg.y - futureY);
+                            const safeDist = myHeadSize + segSize + 12;
+                            
+                            if (d < safeDist) {
+                                needAvoid = true;
+                                avoidAngle = Math.atan2(this.y - seg.y, this.x - seg.x);
+                                break;
+                            }
+                        }
+                        if (needAvoid) break;
+                    }
+                }
+                
+                if (needAvoid && avoidAngle !== null) {
+                    this.targetAngle = avoidAngle;
+                } else {
+                    // Find nearest food OR smaller enemy head
+                    for (let i = 0; i < foods.length; i++) {
+                        const f = foods[i];
+                        const d = Math.hypot(f.x - this.x, f.y - this.y);
+                        if (d < nearDist) {
+                            nearDist = d;
+                            targetX = f.x;
+                            targetY = f.y;
+                        }
+                    }
+                    
+                    // Hunt smaller snakes - target their HEAD only
+                    // Ensure we NEVER target ourselves
+                    if (!this.isShielded) {
+                        for (const s of snakes) {
+                            if (s === this || !s.alive || s.isShielded) continue;
+                            
+                            // Only target the head position
+                            const d = Math.hypot(s.x - this.x, s.y - this.y);
+                            // Must be significantly smaller to risk hunting
+                            if (d < 250 && d < nearDist && this.length > s.length * 1.3) {
+                                nearDist = d;
+                                targetX = s.x;
+                                targetY = s.y;
+                            }
+                        }
+                    }
+                    
+                    if (targetX !== null) {
+                        this.targetAngle = Math.atan2(targetY - this.y, targetX - this.x);
+                    } else if (frame % 60 === 0) {
+                        // Wander randomly if no target
+                        this.targetAngle += (Math.random() - 0.5) * 0.6;
+                    }
+                }
+                
+                // World boundary avoidance
+                const margin = 100;
+                if (this.x < margin) this.targetAngle = 0;
+                else if (this.x > WORLD - margin) this.targetAngle = Math.PI;
+                if (this.y < margin) this.targetAngle = Math.PI/2;
+                else if (this.y > WORLD - margin) this.targetAngle = -Math.PI/2;
+            }
+            
+            applyMagnet() {
+                if (this.magnet <= 0) return;
+                const mr = this.magnetRange;
+                for (const f of foods) {
+                    const dx = this.x - f.x, dy = this.y - f.y;
+                    const d = Math.hypot(dx, dy);
+                    if (d < mr && d > 1) {
+                        f.x += (dx / d) * 2.5;
+                        f.y += (dy / d) * 2.5;
+                    }
+                }
+            }
+            
+            addXP(amt) {
+                if (this.level >= 10) return;
+                this.xp += amt;
+                if (this.xp >= XP_REQ[this.level - 1]) {
+                    this.xp -= XP_REQ[this.level - 1];
+                    this.levelUp();
+                }
+            }
+            
+            levelUp() {
+                if (this.level >= 10) return;
+                this.level++;
+                const r = Math.random();
+                if (r < 0.33) this.speedBonus++;
+                else if (r < 0.66) this.lenBonus++;
+                else this.magnet++;
+                if (this.isPlayer) showNotif('⬆️ LEVEL UP!', 'levelup');
+            }
+            
+            grow() { this.length += 1 + this.lenBonus; }
+            
+            die(killer) {
+                if (!this.alive) return;
+                this.alive = false;
+                
+                // Drop food from snake body - these will decay over time
+                for (let i = 0; i < this.segments.length; i += SEG_GAP * 2) {
+                    const s = this.segments[i];
+                    const foodType = Math.floor(Math.random() * 2);
+                    foods.push({
+                        x: s.x + (Math.random()-0.5)*10, 
+                        y: s.y + (Math.random()-0.5)*10, 
+                        type: foodType,
+                        isDecaying: true, // Mark as decaying food from dead snake
+                        spawnTime: Date.now(),
+                        initialPoints: FOOD_POINTS[foodType],
+                        initialSize: 7 + foodType * 2
+                    });
+                }
+                
+                if (killer && killer.isPlayer && killer !== this) {
+                    const reward = 10 + this.length * 2 + this.level * 10;
+                    gold += reward;
+                    sessionGold += reward;
+                    localStorage.setItem('gold', gold);
+                    showNotif(`💰 +${reward} Gold`, 'kill');
+                }
+            }
+            
+            // Get segment size at a given index
+            getSegmentSize(index) {
+                const t = 1 - index / (this.length * SEG_GAP);
+                return (5 + Math.min(this.length * 0.1, 5)) * (0.4 + t * 0.6);
+            }
+            
+            checkCollision(other) {
+                if (!this.alive || !other.alive) return false;
+                if (this === other) return false;
+                if (this.isShielded || other.isShielded) return false;
+                
+                const myHeadSize = this.headSize;
+                
+                // Check collision with other snake's head (head-to-head)
+                const headDx = this.x - other.x;
+                const headDy = this.y - other.y;
+                const headDist = Math.sqrt(headDx * headDx + headDy * headDy);
+                const combinedHeadSize = myHeadSize + other.headSize;
+                
+                // Head-to-head collision - both die (smaller one dies first in update loop)
+                if (headDist < combinedHeadSize * 0.8) {
+                    // Only the smaller snake dies in head-to-head
+                    if (this.length <= other.length) {
+                        return true;
+                    }
+                }
+                
+                // Check collision with other snake's body segments
+                for (let i = SEG_GAP * 2; i < other.segments.length; i += 2) {
+                    const seg = other.segments[i];
+                    const segSize = other.getSegmentSize(i);
+                    
+                    const dx = this.x - seg.x;
+                    const dy = this.y - seg.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    // Edge-to-edge collision: if distance < sum of radii
+                    const collisionDist = myHeadSize + segSize;
+                    
+                    if (dist < collisionDist * 0.85) { // 0.85 for slight forgiveness
+                        return true;
+                    }
+                }
+                return false;
+            }
+            
+            draw(camX, camY) {
+                if (!this.alive) return;
+                
+                const segs = this.segments;
+                const isShieldBlink = this.isShielded && Math.floor(Date.now() / 200) % 2;
+                const colors = this.skinData.colors;
+                const glow = this.skinData.glow;
+                
+                // Draw body segments
+                for (let i = segs.length - 1; i >= 0; i -= 3) {
+                    const seg = segs[i];
+                    const sx = seg.x - camX, sy = seg.y - camY;
+                    if (sx < -30 || sx > W + 30 || sy < -30 || sy > H + 30) continue;
+                    
+                    const t = 1 - i / segs.length;
+                    const size = (5 + Math.min(this.length * 0.1, 5)) * (0.4 + t * 0.6);
+                    
+                    if (isShieldBlink && this.isShielded) {
+                        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+                    } else {
+                        const grad = ctx.createRadialGradient(sx, sy, 0, sx, sy, size);
+                        grad.addColorStop(0, colors[0]);
+                        grad.addColorStop(1, colors[1]);
+                        ctx.fillStyle = grad;
+                    }
+                    
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, size, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Glow effect on some segments
+                    if (i % 15 === 0 && !isShieldBlink) {
+                        ctx.shadowColor = glow;
+                        ctx.shadowBlur = 10;
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, size * 0.6, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.shadowBlur = 0;
+                    }
+                }
+                
+                // Draw head
+                const hx = this.x - camX, hy = this.y - camY;
+                if (hx > -50 && hx < W + 50 && hy > -50 && hy < H + 50) {
+                    const hs = this.headSize;
+                    
+                    // Head glow
+                    ctx.shadowColor = glow;
+                    ctx.shadowBlur = 20;
+                    
+                    if (isShieldBlink && this.isShielded) {
+                        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+                    } else {
+                        const headGrad = ctx.createRadialGradient(hx - hs*0.2, hy - hs*0.2, 0, hx, hy, hs);
+                        headGrad.addColorStop(0, colors[0]);
+                        headGrad.addColorStop(1, colors[1]);
+                        ctx.fillStyle = headGrad;
+                    }
+                    
+                    ctx.beginPath();
+                    ctx.arc(hx, hy, hs, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    
+                    // Eyes
+                    const eyeOff = hs * 0.45;
+                    const eyeSize = hs * 0.28;
+                    
+                    ctx.fillStyle = '#fff';
+                    ctx.shadowColor = '#fff';
+                    ctx.shadowBlur = 6;
+                    ctx.beginPath();
+                    ctx.arc(hx + Math.cos(this.angle - 0.4) * eyeOff, hy + Math.sin(this.angle - 0.4) * eyeOff, eyeSize, 0, Math.PI * 2);
+                    ctx.arc(hx + Math.cos(this.angle + 0.4) * eyeOff, hy + Math.sin(this.angle + 0.4) * eyeOff, eyeSize, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    
+                    // Pupils
+                    ctx.fillStyle = '#111';
+                    ctx.beginPath();
+                    ctx.arc(hx + Math.cos(this.angle - 0.4) * eyeOff + Math.cos(this.angle) * 1.5, hy + Math.sin(this.angle - 0.4) * eyeOff + Math.sin(this.angle) * 1.5, eyeSize * 0.5, 0, Math.PI * 2);
+                    ctx.arc(hx + Math.cos(this.angle + 0.4) * eyeOff + Math.cos(this.angle) * 1.5, hy + Math.sin(this.angle + 0.4) * eyeOff + Math.sin(this.angle) * 1.5, eyeSize * 0.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Level badge
+                    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    ctx.beginPath();
+                    ctx.arc(hx, hy - hs - 16, 11, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 11px Space Grotesk, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(this.level, hx, hy - hs - 16);
+                    
+                    // Player marker
+                    if (this.isPlayer) {
+                        ctx.strokeStyle = glow;
+                        ctx.lineWidth = 3;
+                        ctx.shadowColor = glow;
+                        ctx.shadowBlur = 15;
+                        ctx.beginPath();
+                        ctx.arc(hx, hy, hs + 10, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.shadowBlur = 0;
+                        
+                        // Arrow indicator
+                        ctx.fillStyle = glow;
+                        ctx.beginPath();
+                        ctx.moveTo(hx, hy - hs - 28);
+                        ctx.lineTo(hx - 7, hy - hs - 38);
+                        ctx.lineTo(hx + 7, hy - hs - 38);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    
+                    // Shield ring
+                    if (this.isShielded) {
+                        ctx.strokeStyle = 'rgba(0,255,255,0.5)';
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([8, 5]);
+                        ctx.beginPath();
+                        ctx.arc(hx, hy, hs + 18, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
+                }
+            }
+        }
+        
+        function showNotif(text, type) {
+            const el = document.getElementById('notification');
+            el.textContent = text;
+            el.className = 'fixed top-1/3 left-1/2 -translate-x-1/2 px-6 py-3 rounded-2xl font-bold text-lg z-50';
+            if (type === 'levelup') {
+                el.classList.add('bg-gradient-to-r', 'from-yellow-400', 'to-orange-500', 'text-black');
+            } else {
+                el.classList.add('bg-gradient-to-r', 'from-green-400', 'to-emerald-500', 'text-white');
+            }
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 1500);
+        }
+        
+        function getPlayerSkin() {
+            return SKINS.find(s => s.id === selected) || SKINS[0];
+        }
+        
+        function init() {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+            
+            const skinData = getPlayerSkin();
+            player = new Snake(WORLD/2, WORLD/2, skinData, true, playerName);
+            
+            snakes = [player];
+            for (let i = 0; i < AI_COUNT; i++) {
+                const s = new Snake(
+                    150 + Math.random() * (WORLD - 300),
+                    150 + Math.random() * (WORLD - 300),
+                    AI_SKINS[i], false, AI_NAMES[i]
+                );
+                s.length = 10 + Math.floor(Math.random() * 15);
+                s.level = 1 + Math.floor(Math.random() * 3);
+                snakes.push(s);
+            }
+            
+            foods = [];
+            for (let i = 0; i < FOOD_OPTIMAL; i++) spawnFood();
+            
+            score = 0; boost = 100; sessionGold = 0;
+            gameOver = false; paused = false; frame = 0;
+            
+            document.getElementById('bestDisplay').textContent = bestScore;
+            updateUI();
+        }
+        
+        function respawnPlayer() {
+            const skinData = getPlayerSkin();
+            player = new Snake(
+                200 + Math.random() * (WORLD - 400),
+                200 + Math.random() * (WORLD - 400),
+                skinData, true, playerName
+            );
+            snakes[0] = player;
+            score = 0;
+            boost = 100;
+            gameOver = false;
+            document.getElementById('gameOverlay').classList.remove('show');
+        }
+        
+        function spawnFood() {
+            // Don't spawn if already at max
+            if (foods.length >= FOOD_MAX) return;
+            
+            const type = Math.random() < 0.65 ? 0 : Math.random() < 0.85 ? 1 : Math.random() < 0.97 ? 2 : 3;
+            foods.push({
+                x: Math.random() * WORLD,
+                y: Math.random() * WORLD,
+                type,
+                isDecaying: false // Regular food doesn't decay
+            });
+        }
+        
+        // Balance food count based on current game state
+        function balanceFoodCount() {
+            const currentCount = foods.length;
+            
+            // If below minimum, spawn multiple foods to catch up
+            if (currentCount < FOOD_MIN) {
+                const toSpawn = Math.min(FOOD_OPTIMAL - currentCount, 5); // Spawn up to 5 at once
+                for (let i = 0; i < toSpawn; i++) {
+                    spawnFood();
+                }
+            }
+            // If below optimal but above minimum, slowly spawn
+            else if (currentCount < FOOD_OPTIMAL) {
+                // 50% chance to spawn one food per check
+                if (Math.random() < 0.5) {
+                    spawnFood();
+                }
+            }
+            // If above max, no action needed - decay will handle it
+        }
+        
+        // Get decay progress for food (0 = fresh, 1 = fully decayed)
+        function getFoodDecayProgress(food) {
+            if (!food.isDecaying) return 0;
+            const elapsed = Date.now() - food.spawnTime;
+            return Math.min(1, elapsed / DECAY_TIME);
+        }
+        
+        // Get current points for food based on decay
+        function getFoodCurrentPoints(food) {
+            if (!food.isDecaying) return FOOD_POINTS[food.type];
+            const decayProgress = getFoodDecayProgress(food);
+            return Math.max(1, Math.floor(food.initialPoints * (1 - decayProgress)));
+        }
+        
+        // Get current size for food based on decay
+        function getFoodCurrentSize(food) {
+            if (!food.isDecaying) return 7 + food.type * 2;
+            const decayProgress = getFoodDecayProgress(food);
+            return Math.max(2, food.initialSize * (1 - decayProgress * 0.8)); // Shrink to 20% of original size
+        }
+        
+        function update() {
+            if (paused || gameOver) return;
+            frame++;
+            
+            if (boosting && boost > 0) boost = Math.max(0, boost - 0.4);
+            else if (!boosting && boost < 100) boost = Math.min(100, boost + 0.15);
+            
+            for (const s of snakes) {
+                if (!s.isPlayer) s.updateAI();
+                s.update();
+                if (frame % 3 === 0) s.applyMagnet();
+            }
+            
+            // Remove fully decayed food
+            for (let i = foods.length - 1; i >= 0; i--) {
+                const f = foods[i];
+                if (f.isDecaying && getFoodDecayProgress(f) >= 1) {
+                    foods.splice(i, 1);
+                }
+            }
+            
+            // Smart food management - only spawn if below minimum
+            if (frame % 60 === 0) { // Check every ~1 second
+                balanceFoodCount();
+            }
+            
+            // Food collision
+            for (const s of snakes) {
+                if (!s.alive) continue;
+                for (let i = foods.length - 1; i >= 0; i--) {
+                    const f = foods[i];
+                    const dx = s.x - f.x, dy = s.y - f.y;
+                    const foodSize = getFoodCurrentSize(f);
+                    if (dx*dx + dy*dy < (s.headSize + foodSize) ** 2) {
+                        const points = getFoodCurrentPoints(f);
+                        if (s.isPlayer) score += points;
+                        s.addXP(points);
+                        s.grow();
+                        foods.splice(i, 1);
+                        // No automatic spawn here - let balanceFoodCount handle it
+                    }
+                }
+            }
+            
+            // Snake collision
+            for (const s of snakes) {
+                if (!s.alive) continue;
+                for (const o of snakes) {
+                    if (s.checkCollision(o)) {
+                        s.die(o);
+                        if (s.isPlayer) endGame('You crashed into ' + o.name + '!');
+                    }
+                }
+            }
+            
+            // Respawn AI
+            for (let i = 1; i < snakes.length; i++) {
+                if (!snakes[i].alive && !snakes[i].respawning) {
+                    snakes[i].respawning = true;
+                    const idx = i;
+                    setTimeout(() => {
+                        const newSnake = new Snake(
+                            150 + Math.random() * (WORLD - 300),
+                            150 + Math.random() * (WORLD - 300),
+                            AI_SKINS[idx-1], false, AI_NAMES[idx-1]
+                        );
+                        newSnake.length = 10 + Math.floor(Math.random() * 10);
+                        newSnake.level = 1 + Math.floor(Math.random() * 2);
+                        snakes[idx] = newSnake;
+                    }, 3000);
+                }
+            }
+            
+            // Camera follow
+            if (player.alive) {
+                camX += (player.x - W/2 - camX) * 0.08;
+                camY += (player.y - H/2 - camY) * 0.08;
+            }
+            
+            if (frame % 12 === 0) updateUI();
+        }
+        
+        function draw() {
+            // Background
+            ctx.fillStyle = '#0a0f1a';
+            ctx.fillRect(0, 0, W, H);
+            
+            // Grid
+            ctx.strokeStyle = 'rgba(43, 108, 238, 0.08)';
+            ctx.lineWidth = 1;
+            const offX = (-camX % GRID + GRID) % GRID;
+            const offY = (-camY % GRID + GRID) % GRID;
+            ctx.beginPath();
+            for (let x = offX; x < W; x += GRID) {
+                ctx.moveTo(x, 0); ctx.lineTo(x, H);
+            }
+            for (let y = offY; y < H; y += GRID) {
+                ctx.moveTo(0, y); ctx.lineTo(W, y);
+            }
+            ctx.stroke();
+            
+            // World border
+            ctx.strokeStyle = 'rgba(43, 108, 238, 0.3)';
+            ctx.lineWidth = 4;
+            ctx.setLineDash([20, 12]);
+            ctx.strokeRect(-camX, -camY, WORLD, WORLD);
+            ctx.setLineDash([]);
+            
+            // Food
+            for (const f of foods) {
+                const sx = f.x - camX, sy = f.y - camY;
+                if (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20) continue;
+                
+                const size = getFoodCurrentSize(f);
+                const pulse = 1 + Math.sin(frame * 0.08 + f.x) * 0.15;
+                const decayProgress = getFoodDecayProgress(f);
+                
+                // Calculate alpha based on decay (fade out as it decays)
+                const alpha = f.isDecaying ? Math.max(0.3, 1 - decayProgress * 0.7) : 1;
+                
+                // Adjust glow based on decay
+                const glowColor = FOOD_GLOW[f.type];
+                const adjustedGlow = f.isDecaying ? 
+                    glowColor.replace(/[\d.]+\)$/, `${0.4 * alpha})`) : glowColor;
+                
+                ctx.shadowColor = adjustedGlow;
+                ctx.shadowBlur = 15 * alpha;
+                
+                // Adjust color with alpha
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = FOOD_COLORS[f.type];
+                ctx.beginPath();
+                ctx.arc(sx, sy, size * pulse, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = `rgba(255,255,255,${0.8 * alpha})`;
+                ctx.beginPath();
+                ctx.arc(sx - size*0.25, sy - size*0.25, size * 0.35 * pulse, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.globalAlpha = 1;
+                
+                // Draw decay timer indicator for decaying food
+                if (f.isDecaying && decayProgress < 1) {
+                    const timeLeft = Math.ceil((DECAY_TIME - (Date.now() - f.spawnTime)) / 1000);
+                    if (timeLeft <= 10) {
+                        ctx.fillStyle = `rgba(255, 100, 100, ${alpha})`;
+                        ctx.font = 'bold 8px Space Grotesk, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(timeLeft + 's', sx, sy - size - 6);
+                    }
+                    
+                    // Draw shrinking ring around decaying food
+                    ctx.strokeStyle = `rgba(255, 150, 50, ${0.5 * alpha})`;
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, size * pulse + 3, -Math.PI/2, -Math.PI/2 + (1 - decayProgress) * Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+            
+            // Snakes
+            for (const s of snakes) {
+                if (!s.isPlayer) s.draw(camX, camY);
+            }
+            player.draw(camX, camY);
+        }
+        
+        function updateUI() {
+            document.getElementById('scoreDisplay').textContent = score.toLocaleString();
+            document.getElementById('goldDisplay').textContent = gold.toLocaleString();
+            document.getElementById('levelDisplay').textContent = player.level;
+            document.getElementById('boostBar').style.width = boost + '%';
+            document.getElementById('boostText').textContent = Math.round(boost) + '%';
+            
+            const xpReq = player.level >= 10 ? 1 : XP_REQ[player.level - 1];
+            const xpPercent = player.level >= 10 ? 100 : Math.round(player.xp / xpReq * 100);
+            document.getElementById('xpBar').style.width = xpPercent + '%';
+            document.getElementById('xpText').textContent = xpPercent + '%';
+            
+            document.getElementById('statSpeed').textContent = player.speedBonus;
+            document.getElementById('statLen').textContent = player.lenBonus;
+            document.getElementById('statMag').textContent = player.magnet;
+            document.getElementById('statFood').textContent = foods.length;
+            
+            const shield = document.getElementById('shieldTimer');
+            if (player.isShielded) {
+                shield.classList.remove('hidden');
+                document.getElementById('shieldTime').textContent = Math.ceil(player.shieldLeft / 1000);
+            } else {
+                shield.classList.add('hidden');
+            }
+            
+            // Leaderboard
+            const sorted = snakes.filter(s => s.alive).sort((a, b) => b.totalScore - a.totalScore);
+            let html = '';
+            sorted.slice(0, 6).forEach((s, i) => {
+                const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '';
+                const isPlayer = s.isPlayer;
+                const shield = s.isShielded ? '🛡️' : '';
+                html += `<div class="flex justify-between items-center py-0.5 ${isPlayer ? 'text-primary font-bold' : 'text-white/70'}">
+                    <span class="truncate">${medal}${s.name}${shield}</span>
+                    <span class="text-white/50 ml-2">${s.totalScore}</span>
+                </div>`;
+            });
+            document.getElementById('leaderboardList').innerHTML = html;
+        }
+        
+        function endGame(msg) {
+            gameOver = true;
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('best', bestScore);
+            }
+            document.getElementById('overlayTitle').textContent = '💀 Game Over';
+            document.getElementById('overlayScore').textContent = 'Score: ' + score.toLocaleString();
+            document.getElementById('overlayGold').innerHTML = `<span class="material-symbols-outlined">toll</span><span>Gold earned: +${sessionGold}</span>`;
+            document.getElementById('overlayMsg').textContent = msg;
+            document.getElementById('restartBtn').textContent = 'Respawn';
+            document.getElementById('gameOverlay').classList.add('show');
+        }
+        
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+        
+        // Joystick
+        const joystick = document.getElementById('joystick');
+        const knob = document.getElementById('joystickKnob');
+        let joyActive = false, joyCenter = {x: 0, y: 0};
+        
+        function joyStart(e) {
+            e.preventDefault();
+            joyActive = true;
+            const r = joystick.getBoundingClientRect();
+            joyCenter = {x: r.left + r.width/2, y: r.top + r.height/2};
+        }
+        
+        function joyMove(e) {
+            if (!joyActive || !player.alive) return;
+            e.preventDefault();
+            const t = e.touches ? e.touches[0] : e;
+            const dx = t.clientX - joyCenter.x;
+            const dy = t.clientY - joyCenter.y;
+            const dist = Math.min(Math.hypot(dx, dy), 45);
+            const ang = Math.atan2(dy, dx);
+            
+            const kx = Math.cos(ang) * dist;
+            const ky = Math.sin(ang) * dist;
+            knob.style.left = `calc(50% + ${kx}px)`;
+            knob.style.top = `calc(50% + ${ky}px)`;
+            
+            if (dist > 10) player.targetAngle = ang;
+        }
+        
+        function joyEnd(e) {
+            e.preventDefault();
+            joyActive = false;
+            knob.style.left = '50%';
+            knob.style.top = '50%';
+        }
+        
+        joystick.addEventListener('touchstart', joyStart, {passive: false});
+        joystick.addEventListener('touchmove', joyMove, {passive: false});
+        joystick.addEventListener('touchend', joyEnd, {passive: false});
+        joystick.addEventListener('mousedown', joyStart);
+        document.addEventListener('mousemove', joyMove);
+        document.addEventListener('mouseup', joyEnd);
+        
+        // Keyboard
+        const keys = {};
+        document.addEventListener('keydown', e => {
+            keys[e.key.toLowerCase()] = true;
+            if (e.key === ' ') boosting = true;
+            updateKeys();
+        });
+        document.addEventListener('keyup', e => {
+            keys[e.key.toLowerCase()] = false;
+            if (e.key === ' ') boosting = false;
+            updateKeys();
+        });
+        
+        function updateKeys() {
+            if (!player.alive) return;
+            let dx = 0, dy = 0;
+            if (keys.w || keys.arrowup) dy--;
+            if (keys.s || keys.arrowdown) dy++;
+            if (keys.a || keys.arrowleft) dx--;
+            if (keys.d || keys.arrowright) dx++;
+            if (dx || dy) player.targetAngle = Math.atan2(dy, dx);
+        }
+        
+        // Boost button
+        const boostBtn = document.getElementById('boostBtn');
+        boostBtn.addEventListener('touchstart', e => { e.preventDefault(); boosting = true; }, {passive: false});
+        boostBtn.addEventListener('touchend', e => { e.preventDefault(); boosting = false; }, {passive: false});
+        boostBtn.addEventListener('mousedown', () => boosting = true);
+        boostBtn.addEventListener('mouseup', () => boosting = false);
+        boostBtn.addEventListener('mouseleave', () => boosting = false);
+        
+        // Pause
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            paused = !paused;
+            document.getElementById('pauseBtn').querySelector('span').textContent = paused ? 'play_arrow' : 'pause';
+            if (paused) {
+                document.getElementById('overlayTitle').textContent = '⏸️ Paused';
+                document.getElementById('overlayScore').textContent = 'Score: ' + score.toLocaleString();
+                document.getElementById('overlayGold').innerHTML = `<span class="material-symbols-outlined">toll</span><span>Gold: ${gold.toLocaleString()}</span>`;
+                document.getElementById('overlayMsg').textContent = '';
+                document.getElementById('restartBtn').textContent = 'Resume';
+                document.getElementById('gameOverlay').classList.add('show');
+            } else {
+                document.getElementById('gameOverlay').classList.remove('show');
+            }
+        });
+        
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            document.getElementById('gameOverlay').classList.remove('show');
+            if (paused) {
+                paused = false;
+                document.getElementById('pauseBtn').querySelector('span').textContent = 'pause';
+            } else {
+                respawnPlayer();
+            }
+        });
+        
+        // Shop
+        function renderShop() {
+            const grid = document.getElementById('shopGrid');
+            grid.innerHTML = '';
+            SKINS.forEach(skin => {
+                const isOwned = owned.includes(skin.id);
+                const isSel = selected === skin.id;
+                const div = document.createElement('div');
+                div.className = `skin-item p-3 rounded-xl cursor-pointer text-center border-2 ${isSel ? 'border-yellow-400 bg-yellow-400/10' : isOwned ? 'border-green-500/50 bg-green-500/5' : 'border-white/10 bg-white/5'}`;
+                div.innerHTML = `
+                    <div class="w-12 h-12 mx-auto rounded-full mb-2 border-2 border-white/20" style="background: linear-gradient(135deg, ${skin.colors[0]}, ${skin.colors[1]}); box-shadow: 0 0 15px ${skin.glow};"></div>
+                    <div class="text-xs font-bold truncate">${skin.name}</div>
+                    <div class="text-[10px] ${isOwned ? 'text-green-400' : 'text-yellow-400'}">${isOwned ? (isSel ? '✓ Equipped' : 'Owned') : '🪙 ' + skin.price}</div>
+                `;
+                div.onclick = () => {
+                    if (isOwned) {
+                        selected = skin.id;
+                        localStorage.setItem('skin', selected);
+                        player.skinData = skin;
+                    } else {
+                        shopSelect = skin.id;
+                    }
+                    renderShop();
+                };
+                grid.appendChild(div);
+            });
+            document.getElementById('shopGold').textContent = gold.toLocaleString();
+            const buyBtn = document.getElementById('buyBtn');
+            if (shopSelect && !owned.includes(shopSelect)) {
+                const skin = SKINS.find(s => s.id === shopSelect);
+                buyBtn.textContent = gold >= skin.price ? `Buy for 🪙${skin.price}` : 'Not enough gold';
+                buyBtn.disabled = gold < skin.price;
+                buyBtn.style.opacity = gold >= skin.price ? '1' : '0.5';
+            } else {
+                buyBtn.textContent = 'Select a skin';
+                buyBtn.disabled = true;
+                buyBtn.style.opacity = '0.5';
+            }
+        }
+        
+        document.getElementById('shopBtn').addEventListener('click', () => {
+            paused = true;
+            shopSelect = null;
+            renderShop();
+            document.getElementById('shopOverlay').classList.add('show');
+        });
+        
+        document.getElementById('closeShopBtn').addEventListener('click', () => {
+            paused = false;
+            document.getElementById('shopOverlay').classList.remove('show');
+        });
+        
+        document.getElementById('buyBtn').addEventListener('click', () => {
+            if (!shopSelect) return;
+            const skin = SKINS.find(s => s.id === shopSelect);
+            if (!skin || owned.includes(skin.id) || gold < skin.price) return;
+            gold -= skin.price;
+            owned.push(skin.id);
+            selected = skin.id;
+            localStorage.setItem('gold', gold);
+            localStorage.setItem('owned', JSON.stringify(owned));
+            localStorage.setItem('skin', selected);
+            player.skinData = skin;
+            shopSelect = null;
+            renderShop();
+            updateUI();
+        });
+        
+        window.addEventListener('resize', () => {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        });
+        
+        // Landing Screen Logic
+        function initLanding() {
+            const savedName = localStorage.getItem('playerName');
+            if (savedName) {
+                document.getElementById('playerNameInput').value = savedName;
+            }
+            document.getElementById('landingBest').textContent = bestScore.toLocaleString();
+            document.getElementById('landingGold').textContent = gold.toLocaleString();
+            document.getElementById('landingSkins').textContent = owned.length;
+        }
+        
+        function startGame() {
+            const nameInput = document.getElementById('playerNameInput');
+            playerName = nameInput.value.trim() || 'Player';
+            localStorage.setItem('playerName', playerName);
+            
+            // Request fullscreen
+            requestFullscreen();
+            
+            // Hide landing screen
+            document.getElementById('landingScreen').style.display = 'none';
+            gameStarted = true;
+            
+            // Initialize and start game
+            init();
+            loop();
+        }
+        
+        document.getElementById('startGameBtn').addEventListener('click', startGame);
+        
+        document.getElementById('playerNameInput').addEventListener('keypress', e => {
+            if (e.key === 'Enter') {
+                startGame();
+            }
+        });
+        
+        // Prevent form submission on Enter
+        document.getElementById('playerNameInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+            }
+        });
+        
+        // Initialize landing
+        initLanding();
+    </script>
+</body>
+</html>
